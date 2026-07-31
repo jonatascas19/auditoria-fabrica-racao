@@ -43,6 +43,14 @@ const parseNumber = (value: string) => {
   return Number.isFinite(parsed) ? parsed : 0
 }
 const formatQuantity = (value: number) => value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 5 })
+const monthKey = (date: string) => {
+  const match = date.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/)
+  return match ? `${match[3]}-${match[2].padStart(2, '0')}` : ''
+}
+const formatMonth = (value: string) => {
+  const [year, month] = value.split('-')
+  return new Date(Number(year), Number(month) - 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+}
 
 function findValue(row: RawRow, aliases: string[], fallbackIndex: number): Cell {
   const keys = Object.keys(row)
@@ -76,6 +84,7 @@ function App() {
   const [search, setSearch] = useState('')
   const [transactionFilter, setTransactionFilter] = useState('')
   const [directionFilter, setDirectionFilter] = useState('')
+  const [monthFilter, setMonthFilter] = useState('')
   const [page, setPage] = useState(1)
   const [transactions, setTransactions] = useState<TransactionMap>(readTransactions)
   const [editingCode, setEditingCode] = useState<string | null>(null)
@@ -114,14 +123,16 @@ function App() {
     } finally { setLoading(false); setDragging(false) }
   }
 
-  const unknownCodes = useMemo(() => [...new Set(rows.map(r => r.transactionCode).filter(code => code && !transactions[code]))].sort(), [rows, transactions])
-  const products = useMemo(() => new Set(rows.map(r => r.productCode)).size, [rows])
+  const monthOptions = useMemo(() => [...new Set(rows.map(row => monthKey(row.date)).filter(Boolean))].sort().reverse(), [rows])
   const transactionOptions = useMemo(() => [...new Set(rows.map(r => r.transactionCode).filter(Boolean))].sort(), [rows])
   const filtered = useMemo(() => {
     const term = normalize(search)
     return rows.filter(row => (!term || normalize(`${row.productCode} ${row.productDescription}`).includes(term)) &&
-      (!transactionFilter || row.transactionCode === transactionFilter) && (!directionFilter || row.direction === directionFilter))
-  }, [rows, search, transactionFilter, directionFilter])
+      (!transactionFilter || row.transactionCode === transactionFilter) && (!directionFilter || row.direction === directionFilter) &&
+      (!monthFilter || monthKey(row.date) === monthFilter))
+  }, [rows, search, transactionFilter, directionFilter, monthFilter])
+  const unknownCodes = useMemo(() => [...new Set(filtered.map(r => r.transactionCode).filter(code => code && !transactions[code]))].sort(), [filtered, transactions])
+  const products = useMemo(() => new Set(filtered.map(r => r.productCode)).size, [filtered])
   const transactionSummary = useMemo(() => {
     const grouped = new Map<string, { code: string; entries: number; exits: number; movements: number }>()
     filtered.forEach(row => {
@@ -153,7 +164,7 @@ function App() {
     localStorage.setItem('auditoria-transacoes', JSON.stringify(updated))
     setEditingCode(null)
   }
-  const reset = () => { setRows([]); setFileName(''); setSheetName(''); setSearch(''); setTransactionFilter(''); setDirectionFilter(''); localStorage.removeItem('auditoria-planilha') }
+  const reset = () => { setRows([]); setFileName(''); setSheetName(''); setSearch(''); setTransactionFilter(''); setDirectionFilter(''); setMonthFilter(''); localStorage.removeItem('auditoria-planilha') }
   const onDrop = (event: DragEvent) => { event.preventDefault(); importFile(event.dataTransfer.files[0]) }
 
   return <div className="app-shell">
@@ -181,7 +192,7 @@ function App() {
       </section> : <>
         <section className="file-bar"><div className="file-icon"><FileSpreadsheet size={22}/></div><div><strong>{fileName}</strong><span>Aba: {sheetName} · {rows.length.toLocaleString('pt-BR')} registros importados</span></div><button title="Remover arquivo" onClick={reset}><X size={19}/></button></section>
         <section className="stats">
-          <article><span>REGISTROS</span><strong>{rows.length.toLocaleString('pt-BR')}</strong><small>movimentações importadas</small></article>
+          <article><span>REGISTROS</span><strong>{filtered.length.toLocaleString('pt-BR')}</strong><small>movimentações no filtro</small></article>
           <article><span>PRODUTOS</span><strong>{products.toLocaleString('pt-BR')}</strong><small>códigos únicos encontrados</small></article>
           <article className={unknownCodes.length ? 'warning-stat' : ''}><span>TRANSAÇÕES PENDENTES</span><strong>{unknownCodes.length}</strong><small>{unknownCodes.length ? 'precisam de classificação' : 'todas classificadas'}</small></article>
         </section>
@@ -192,6 +203,7 @@ function App() {
           <div className="toolbar"><div className="search"><Search size={18}/><input value={search} onChange={updateFilters(setSearch)} placeholder="Pesquisar por código ou descrição da ração…"/></div>
             <div className="select-wrap"><Filter size={16}/><select value={transactionFilter} onChange={updateFilters(setTransactionFilter)}><option value="">Todas as transações</option>{transactionOptions.map(code => <option key={code} value={code}>{code} — {transactions[code] || 'Não cadastrada'}</option>)}</select></div>
             <select value={directionFilter} onChange={updateFilters(setDirectionFilter)}><option value="">Entradas e saídas</option><option value="E">Somente entradas</option><option value="S">Somente saídas</option></select>
+            <select value={monthFilter} onChange={updateFilters(setMonthFilter)}><option value="">Todos os meses/anos</option>{monthOptions.map(month => <option key={month} value={month}>{formatMonth(month)}</option>)}</select>
           </div>
           <div className="result-count">{filtered.length.toLocaleString('pt-BR')} resultado(s) · os totais abaixo acompanham os filtros</div>
           <section className="summary-panel">

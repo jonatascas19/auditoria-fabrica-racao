@@ -7,7 +7,7 @@ import type { Movement } from './App'
 import './reconciliation.css'
 
 type Props = { movements: Movement[]; onRequestSpreadsheet: () => void }
-type XmlItem = { id: string; fileName: string; invoice: string; supplier: string; code: string; description: string; quantity: number; unit: string }
+type XmlItem = { id: string; fileName: string; invoice: string; issueDate: string; supplier: string; code: string; description: string; quantity: number; unit: string }
 
 function readSavedXmlItems(): XmlItem[] {
   try {
@@ -25,6 +25,11 @@ const parseBrazilianNumber = (value: string) => {
 }
 const formatQuantity = (value: number) => value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 5 })
 const relevantWords = (value: string) => normalizeText(value).split(' ').filter(word => word.length >= 4)
+const monthKey = (date: string) => date?.match(/^(\d{4})-(\d{2})/)?.[0] || ''
+const formatMonth = (value: string) => {
+  const [year, month] = value.split('-')
+  return new Date(Number(year), Number(month) - 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+}
 
 function nameScore(left: string, right: string) {
   const leftWords = relevantWords(left)
@@ -55,6 +60,8 @@ export default function XmlReconciliation({ movements, onRequestSpreadsheet }: P
   const [files, setFiles] = useState<string[]>(() => [...new Set(readSavedXmlItems().map(item => item.fileName))])
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
+  const [monthFilter, setMonthFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
   const [processing, setProcessing] = useState(false)
   const [ignoredFiles, setIgnoredFiles] = useState(0)
 
@@ -96,8 +103,9 @@ export default function XmlReconciliation({ movements, onRequestSpreadsheet }: P
         if (xml.querySelector('parsererror')) { ignored += 1; continue }
         const invoice = text(xml.documentElement, 'nNF') || invoiceFromAccessKey(xml)
         const details = elements(xml, 'det')
+        const issueDate = text(xml.documentElement, 'dhEmi') || text(xml.documentElement, 'dEmi')
         const issuer = elements(xml, 'emit')[0]
-        const supplier = issuer ? text(issuer, 'xNome') : 'Fornecedor não informado'
+        const supplier = issuer ? text(issuer, 'xNome') || 'Sem fornecedor' : 'Sem fornecedor'
         if (!invoice || !details.length) { ignored += 1; continue }
         details.forEach((detail, index) => {
           const product = elements(detail, 'prod')[0] || detail
@@ -105,6 +113,7 @@ export default function XmlReconciliation({ movements, onRequestSpreadsheet }: P
             id: `${document.name}-${invoice}-${index}`,
             fileName: document.name,
             invoice,
+            issueDate,
             supplier,
             code: text(product, 'cProd'),
             description: text(product, 'xProd'),
@@ -134,10 +143,23 @@ export default function XmlReconciliation({ movements, onRequestSpreadsheet }: P
     return { item, match: best?.movement, score: best?.score || 0, stockQuantity, difference, occurrences: related.length }
   }), [xmlItems, movements])
 
-  const visible = reconciliation.filter(row => !search || normalizeText(`${row.item.invoice} ${row.item.supplier} ${row.item.description} ${row.match?.productCode || ''} ${row.match?.productDescription || ''}`).includes(normalizeText(search)))
-  const confirmedQuantity = reconciliation.filter(row => row.match && Math.abs(row.difference) < 0.00001).reduce((sum, row) => sum + row.item.quantity, 0)
-  const differenceQuantity = reconciliation.filter(row => row.match && Math.abs(row.difference) >= 0.00001).reduce((sum, row) => sum + Math.abs(row.difference), 0)
-  const unmatchedQuantity = reconciliation.filter(row => !row.match).reduce((sum, row) => sum + row.item.quantity, 0)
+  const rowStatus = (row: typeof reconciliation[number]) => !row.match ? 'missing' : Math.abs(row.difference) < 0.00001 ? 'ok' : 'different'
+  const monthOptions = useMemo(() => [...new Set(xmlItems.map(item => monthKey(item.issueDate)).filter(Boolean))].sort().reverse(), [xmlItems])
+  const visible = reconciliation.filter(row => {
+    const matchesSearch = !search || normalizeText(`${row.item.invoice} ${row.item.supplier || 'Sem fornecedor'} ${row.item.description} ${row.match?.productCode || ''} ${row.match?.productDescription || ''}`).includes(normalizeText(search))
+    return matchesSearch && (!monthFilter || monthKey(row.item.issueDate) === monthFilter) && (!statusFilter || rowStatus(row) === statusFilter)
+  })
+  const confirmedQuantity = visible.filter(row => rowStatus(row) === 'ok').reduce((sum, row) => sum + row.item.quantity, 0)
+  const differenceQuantity = visible.filter(row => rowStatus(row) === 'different').reduce((sum, row) => sum + Math.abs(row.difference), 0)
+  const unmatchedQuantity = visible.filter(row => rowStatus(row) === 'missing').reduce((sum, row) => sum + row.item.quantity, 0)
+  const supplierSummary = useMemo(() => {
+    const grouped = new Map<string, number>()
+    visible.forEach(row => {
+      const supplier = row.item.supplier?.trim() || 'Sem fornecedor'
+      grouped.set(supplier, (grouped.get(supplier) || 0) + row.item.quantity)
+    })
+    return [...grouped.entries()].sort((a, b) => b[1] - a[1])
+  }, [visible])
 
   if (!movements.length) return <section className="reconciliation-empty"><div className="empty-art"><FileSpreadsheet size={31}/></div><h2>Importe primeiro a planilha de estoque</h2><p>A conciliação precisa da coluna Documento, do produto e da quantidade das movimentações.</p><button className="primary" onClick={onRequestSpreadsheet}><Upload size={18}/>Importar planilha</button></section>
 
@@ -152,11 +174,13 @@ export default function XmlReconciliation({ movements, onRequestSpreadsheet }: P
     {!!files.length && <div className="xml-files"><strong>{files.length} XML(s) processado(s)</strong></div>}
 
     {!!xmlItems.length && <>
+      <section className="reconciliation-filterbar"><label>Competência<select value={monthFilter} onChange={event => setMonthFilter(event.target.value)}><option value="">Todos os meses/anos</option>{monthOptions.map(month => <option key={month} value={month}>{formatMonth(month)}</option>)}</select></label><label>Status<select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="">Todos os status</option><option value="ok">Confirmados</option><option value="different">Com diferença</option><option value="missing">Não localizados</option></select></label><span>{visible.length.toLocaleString('pt-BR')} item(ns) no filtro</span></section>
       <section className="reconciliation-stats"><article className="ok"><CheckCircle2/><div><strong>{formatQuantity(confirmedQuantity)}</strong><span>Quantidade confirmada</span></div></article><article className="different"><AlertTriangle/><div><strong>{formatQuantity(differenceQuantity)}</strong><span>Quantidade em diferença</span></div></article><article className="missing"><XCircle/><div><strong>{formatQuantity(unmatchedQuantity)}</strong><span>Quantidade não localizada</span></div></article></section>
+      <section className="supplier-summary"><div className="supplier-summary-title"><span className="eyebrow">QUANTIDADE POR FORNECEDOR</span><strong>Totais dos itens filtrados</strong></div><div className="supplier-cards">{supplierSummary.map(([supplier, quantity]) => <article key={supplier}><span>{supplier}</span><strong>{formatQuantity(quantity)}</strong><small>quantidade no XML</small></article>)}</div></section>
       <section className="reconciliation-card">
         <div className="reconciliation-toolbar"><div><span className="eyebrow">COMPARAÇÃO LADO A LADO</span><h2>Planilha de estoque × Nota fiscal</h2></div><label><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar nota ou produto…"/></label></div>
         <div className="reconciliation-table-wrap"><table className="reconciliation-table"><thead><tr><th>Nota fiscal</th><th className="stock-group" colSpan={3}>PLANILHA DE ESTOQUE</th><th className="xml-group" colSpan={4}>ARQUIVO XML</th><th>Diferença</th><th>Status</th></tr><tr><th>Documento</th><th>Código</th><th>Produto encontrado</th><th>Quantidade</th><th>Fornecedor</th><th>Cód. produto</th><th>Produto da nota</th><th>Quantidade</th><th>Estoque − XML</th><th>Resultado</th></tr></thead><tbody>
-          {visible.map(row => { const status = !row.match ? 'missing' : Math.abs(row.difference) < 0.00001 ? 'ok' : 'different'; return <tr key={row.item.id}><td><strong>{row.item.invoice}</strong></td><td className="stock-cell">{row.match?.productCode || '—'}</td><td>{row.match?.productDescription || 'Produto não localizado'}{row.occurrences > 1 && <small>{row.occurrences} movimentos somados</small>}</td><td className="number stock-cell">{row.match ? formatQuantity(row.stockQuantity) : '—'}</td><td className="xml-cell supplier-cell">{row.item.supplier || 'Fornecedor não informado'}</td><td className="xml-cell">{row.item.code || '—'}</td><td>{row.item.description}</td><td className="number xml-cell">{formatQuantity(row.item.quantity)} {row.item.unit}</td><td className={`number difference-${status}`}>{row.match ? formatQuantity(row.difference) : '—'}</td><td><span className={`match-status ${status}`}>{status === 'ok' ? 'Confere' : status === 'different' ? 'Diferença' : 'Não localizado'}</span>{row.match && <small>{Math.round(row.score * 100)}% nome</small>}</td></tr> })}
+          {visible.map(row => { const status = !row.match ? 'missing' : Math.abs(row.difference) < 0.00001 ? 'ok' : 'different'; return <tr key={row.item.id}><td><strong>{row.item.invoice}</strong></td><td className="stock-cell">{row.match?.productCode || '—'}</td><td>{row.match?.productDescription || 'Produto não localizado'}{row.occurrences > 1 && <small>{row.occurrences} movimentos somados</small>}</td><td className="number stock-cell">{row.match ? formatQuantity(row.stockQuantity) : '—'}</td><td className="xml-cell supplier-cell">{row.item.supplier || 'Sem fornecedor'}</td><td className="xml-cell">{row.item.code || '—'}</td><td>{row.item.description}</td><td className="number xml-cell">{formatQuantity(row.item.quantity)} {row.item.unit}</td><td className={`number difference-${status}`}>{row.match ? formatQuantity(row.difference) : '—'}</td><td><span className={`match-status ${status}`}>{status === 'ok' ? 'Confere' : status === 'different' ? 'Diferença' : 'Não localizado'}</span>{row.match && <small>{Math.round(row.score * 100)}% nome</small>}</td></tr> })}
         </tbody></table></div>
         {!visible.length && <div className="no-reconciliation">Nenhum item encontrado para esta pesquisa.</div>}
       </section>

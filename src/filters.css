@@ -1,0 +1,111 @@
+.reconciliation-filterbar {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin: 15px 0;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #d3e0eb;
+  border-radius: 11px;
+  box-shadow: 0 5px 18px rgba(31, 78, 116, .06);
+}
+
+.reconciliation-filterbar label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #48647a;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+.reconciliation-filterbar select {
+  min-width: 210px;
+  padding: 9px 34px 9px 11px;
+  border: 1px solid #cbdbe7;
+  border-radius: 8px;
+  background: #fff;
+  color: #254760;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  outline: none;
+}
+
+.reconciliation-filterbar select:focus {
+  border-color: #3185c7;
+  box-shadow: 0 0 0 3px rgba(49, 133, 199, .12);
+}
+
+.reconciliation-filterbar > span {
+  margin-left: auto;
+  padding-bottom: 10px;
+  color: #657483;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.supplier-summary {
+  margin-bottom: 15px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #d3e0eb;
+  border-radius: 11px;
+  box-shadow: 0 5px 18px rgba(31, 78, 116, .06);
+}
+
+.supplier-summary-title strong {
+  display: block;
+  margin-top: 3px;
+  color: #123d63;
+  font: 700 16px Manrope;
+}
+
+.supplier-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 13px;
+}
+
+.supplier-cards article {
+  min-width: 0;
+  padding: 13px 15px;
+  border: 1px solid #d8e6f0;
+  border-left: 4px solid #2c83c6;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #f8fbfe, #edf5fb);
+}
+
+.supplier-cards article span,
+.supplier-cards article strong,
+.supplier-cards article small {
+  display: block;
+}
+
+.supplier-cards article span {
+  overflow: hidden;
+  color: #38566e;
+  font-size: 12px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.supplier-cards article strong {
+  margin: 6px 0 2px;
+  color: #135c96;
+  font: 800 20px Manrope;
+}
+
+.supplier-cards article small {
+  color: #728391;
+  font-weight: 600;
+}
+
+@media (max-width: 1200px) {
+  .reconciliation-filterbar { flex-wrap: wrap; }
+  .reconciliation-filterbar > span { width: 100%; margin-left: 0; padding-bottom: 0; }
+}
