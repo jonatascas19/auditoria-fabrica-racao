@@ -1,6 +1,6 @@
 import { ChangeEvent, DragEvent, useMemo, useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
-import { AlertTriangle, Boxes, Check, ChevronLeft, ChevronRight, FileSpreadsheet, Filter, Pencil, ReceiptText, Search, Upload, X } from 'lucide-react'
+import { AlertTriangle, Boxes, Check, ChevronLeft, ChevronRight, FileSpreadsheet, Filter, PanelLeftClose, PanelLeftOpen, Pencil, ReceiptText, Search, Upload, X } from 'lucide-react'
 import XmlReconciliation from './XmlReconciliation'
 
 type Cell = string | number | boolean | Date | null | undefined
@@ -94,6 +94,7 @@ function App() {
   const [editingCode, setEditingCode] = useState<string | null>(null)
   const [editingName, setEditingName] = useState('')
   const [activeTab, setActiveTab] = useState<'movements' | 'reconciliation'>('movements')
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth < 1000)
 
   const importFile = async (file?: File) => {
     if (!file) return
@@ -172,10 +173,11 @@ function App() {
   const reset = () => { setRows([]); setFileName(''); setSheetName(''); setSearch(''); setTransactionFilter(''); setDirectionFilter(''); setMonthFilter(''); setStartDate(''); setEndDate(''); localStorage.removeItem('auditoria-planilha') }
   const onDrop = (event: DragEvent) => { event.preventDefault(); importFile(event.dataTransfer.files[0]) }
 
-  return <div className="app-shell">
+  return <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+    <button className="sidebar-toggle" onClick={() => setSidebarCollapsed(value => !value)} title={sidebarCollapsed ? 'Abrir menu' : 'Recolher menu'} aria-label={sidebarCollapsed ? 'Abrir menu' : 'Recolher menu'}>{sidebarCollapsed ? <PanelLeftOpen size={20}/> : <PanelLeftClose size={20}/>}</button>
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Boxes size={22}/></div><div><strong>Auditoria</strong><span>Fábrica de Ração</span></div></div>
-      <nav><button className={activeTab === 'movements' ? 'nav-active' : ''} onClick={() => setActiveTab('movements')}><FileSpreadsheet size={19}/>Movimentações</button><button className={activeTab === 'reconciliation' ? 'nav-active' : ''} onClick={() => setActiveTab('reconciliation')}><ReceiptText size={19}/>Conciliação Entrada NF</button></nav>
+      <nav><button className={activeTab === 'movements' ? 'nav-active' : ''} onClick={() => setActiveTab('movements')} title="Movimentações"><FileSpreadsheet size={19}/><span>Movimentações</span></button><button className={activeTab === 'reconciliation' ? 'nav-active' : ''} onClick={() => setActiveTab('reconciliation')} title="Conciliação Entrada NF"><ReceiptText size={19}/><span>Conciliação Entrada NF</span></button></nav>
       <div className="sidebar-note"><strong>Conciliação de estoque</strong><p>Baseada no código único do produto informado na coluna C.</p></div>
     </aside>
 
