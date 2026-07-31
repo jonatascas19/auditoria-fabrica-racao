@@ -21,7 +21,8 @@
   letter-spacing: .5px;
 }
 
-.reconciliation-filterbar select {
+.reconciliation-filterbar select,
+.reconciliation-filterbar input[type="date"] {
   min-width: 210px;
   padding: 9px 34px 9px 11px;
   border: 1px solid #cbdbe7;
@@ -34,7 +35,13 @@
   outline: none;
 }
 
-.reconciliation-filterbar select:focus {
+.reconciliation-filterbar input[type="date"] {
+  min-width: 145px;
+  padding-right: 10px;
+}
+
+.reconciliation-filterbar select:focus,
+.reconciliation-filterbar input[type="date"]:focus {
   border-color: #3185c7;
   box-shadow: 0 0 0 3px rgba(49, 133, 199, .12);
 }
@@ -45,6 +52,37 @@
   color: #657483;
   font-size: 12px;
   font-weight: 700;
+}
+
+.toolbar {
+  flex-wrap: wrap;
+}
+
+.toolbar .date-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #48647a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
+
+.toolbar .date-filter input {
+  min-width: 142px;
+  padding: 8px 9px;
+  border: 1px solid #d7e2ec;
+  border-radius: 8px;
+  color: #254760;
+  font-size: 12px;
+  font-weight: 700;
+  outline: none;
+}
+
+.toolbar .date-filter input:focus {
+  border-color: #3185c7;
+  box-shadow: 0 0 0 3px rgba(49, 133, 199, .12);
 }
 
 .supplier-summary {
