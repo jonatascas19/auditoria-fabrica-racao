@@ -1,0 +1,82 @@
+.summary-panel {
+  margin: 15px;
+  border: 1px solid #dce6e1;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.summary-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 16px;
+  background: #f8fbf9;
+}
+
+.summary-heading h2 {
+  margin: 3px 0 0;
+  font: 700 17px Manrope;
+  color: #18382f;
+}
+
+.summary-heading small {
+  color: #74817c;
+  max-width: 390px;
+  text-align: right;
+}
+
+.summary-scroll {
+  overflow: auto;
+}
+
+.summary-table th:not(:first-child),
+.summary-table td:not(:first-child) {
+  text-align: right;
+}
+
+.summary-table td:first-child {
+  min-width: 280px;
+}
+
+.summary-table td:first-child strong,
+.summary-table td:first-child span {
+  display: block;
+}
+
+.summary-table td:first-child span {
+  margin-top: 2px;
+  color: #75817d;
+  font-size: 11px;
+}
+
+.summary-table .positive {
+  color: #28704f;
+  font-weight: 600;
+}
+
+.summary-table .negative {
+  color: #a84e42;
+  font-weight: 600;
+}
+
+.summary-table .balance {
+  color: #174f3e;
+  font-weight: 700;
+}
+
+.summary-table .summary-total td {
+  border-top: 2px solid #b7cec4;
+  border-bottom: 0;
+  background: #eaf4ef;
+  color: #163f34;
+  font-weight: 800;
+}
+
+.detail-heading {
+  padding: 12px 16px 7px;
+  color: #687771;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .7px;
+}

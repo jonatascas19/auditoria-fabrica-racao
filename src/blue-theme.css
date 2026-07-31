@@ -1,0 +1,177 @@
+:root {
+  --green: #1769b0;
+  --green-dark: #0b477f;
+  --mint: #e7f2fc;
+  --border: #d7e2ec;
+  --muted: #657483;
+  color: #152d43;
+  background: #f3f7fb;
+}
+
+body {
+  background: linear-gradient(135deg, #f6f9fc 0%, #edf4fa 100%);
+}
+
+.sidebar {
+  background: linear-gradient(180deg, #0b3d6d 0%, #082c50 100%);
+  box-shadow: 5px 0 24px rgba(8, 44, 80, .12);
+}
+
+.brand-mark {
+  background: #dceefd;
+  color: #0b5594;
+}
+
+.sidebar nav button:hover,
+.sidebar nav button.nav-active {
+  background: rgba(76, 165, 239, .22);
+  box-shadow: inset 3px 0 #65b7f8;
+}
+
+.sidebar-note {
+  background: rgba(255, 255, 255, .08);
+  border-color: rgba(135, 199, 247, .2);
+}
+
+h1,
+.summary-heading h2,
+.reconciliation-toolbar h2,
+.xml-import-card h2,
+.reconciliation-empty h2 {
+  color: #123d63;
+}
+
+.eyebrow {
+  color: #2477b9;
+  font-weight: 800;
+}
+
+.primary {
+  border-color: #1769b0;
+  background: linear-gradient(135deg, #2080cd, #125c9b);
+  box-shadow: 0 4px 11px rgba(23, 105, 176, .2);
+  font-weight: 700;
+}
+
+.primary:hover {
+  background: linear-gradient(135deg, #176eB4, #0b477f);
+}
+
+.secondary {
+  border-color: #bfd1e0;
+  color: #174f7d;
+  font-weight: 700;
+}
+
+.upload-icon,
+.xml-icon,
+.reconciliation-empty .empty-art {
+  background: #e1f0fc;
+  color: #1769b0;
+}
+
+.dropzone.dragging {
+  border-color: #2580c7;
+  background: #f1f8fe;
+}
+
+.mapping-help b,
+.product-code {
+  color: #145f9d;
+}
+
+.file-bar {
+  background: #eaf4fc;
+  border-color: #c7dff2;
+}
+
+.file-icon {
+  color: #1769b0;
+}
+
+.stats article,
+.table-card,
+.reconciliation-card,
+.xml-import-card,
+.reconciliation-stats article {
+  border-color: #d3e0eb;
+  box-shadow: 0 5px 18px rgba(31, 78, 116, .07);
+}
+
+.stats strong,
+.reconciliation-stats strong,
+td strong,
+.product-code,
+.transaction b,
+.summary-table td,
+.reconciliation-table td {
+  font-weight: 700;
+}
+
+table td {
+  color: #283f53;
+  font-weight: 600;
+}
+
+table th {
+  color: #3d5b73;
+  background: #edf4f9;
+  font-weight: 800;
+}
+
+.reconciliation-table th.stock-group {
+  background: #e5f2fc !important;
+  color: #155e96;
+}
+
+.reconciliation-table th.xml-group {
+  background: #e8eefb !important;
+  color: #355f99;
+}
+
+.reconciliation-table .stock-cell {
+  background: #f3f9fe;
+}
+
+.reconciliation-table .xml-cell {
+  background: #f5f7fd;
+}
+
+.summary-table .summary-total td {
+  background: #dfedf8;
+  border-top-color: #84b7dc;
+  color: #103f65;
+}
+
+.search input:focus,
+.modal label input:focus,
+.reconciliation-toolbar input:focus {
+  border-color: #3185c7;
+  box-shadow: 0 0 0 3px rgba(49, 133, 199, .12);
+}
+
+.match-status,
+.direction {
+  font-weight: 800;
+}
+
+.match-status.ok,
+.direction.entry {
+  background: #e0f4ec;
+  color: #197055;
+}
+
+.match-status.different {
+  background: #fff0d4;
+  color: #8a5915;
+}
+
+.match-status.missing,
+.direction.exit {
+  background: #fbe7e5;
+  color: #9d4038;
+}
+
+.modal {
+  border-top: 4px solid #2580c7;
+}
