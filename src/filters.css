@@ -155,6 +155,58 @@
   white-space: nowrap;
 }
 
+.supplier-info-button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: #145f9d;
+  font-size: inherit;
+  font-weight: 800;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.supplier-info-button:hover,
+.supplier-info-button:focus-visible {
+  color: #0b477f;
+  text-decoration-style: solid;
+}
+
+.operation-modal h2 {
+  margin: 7px 0 20px;
+  color: #123d63;
+  font-size: 21px;
+}
+
+.operation-modal dl {
+  margin: 0;
+}
+
+.operation-modal dl div {
+  padding: 12px 0;
+  border-bottom: 1px solid #e1e9ef;
+}
+
+.operation-modal dt {
+  color: #657483;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+
+.operation-modal dd {
+  margin: 4px 0 0;
+  color: #203f57;
+  font-weight: 700;
+}
+
 @media (max-width: 1200px) {
   .reconciliation-filterbar { flex-wrap: wrap; }
   .reconciliation-filterbar > span { width: 100%; margin-left: 0; padding-bottom: 0; }

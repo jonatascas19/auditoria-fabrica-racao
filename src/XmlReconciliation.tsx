@@ -7,7 +7,7 @@ import type { Movement } from './App'
 import './reconciliation.css'
 
 type Props = { movements: Movement[]; onRequestSpreadsheet: () => void }
-type XmlItem = { id: string; fileName: string; invoice: string; issueDate: string; supplier: string; code: string; description: string; quantity: number; unit: string }
+type XmlItem = { id: string; fileName: string; invoice: string; issueDate: string; supplier: string; operationNature: string; code: string; description: string; quantity: number; unit: string }
 
 function readSavedXmlItems(): XmlItem[] {
   try {
@@ -75,6 +75,7 @@ export default function XmlReconciliation({ movements, onRequestSpreadsheet }: P
   const [endDate, setEndDate] = useState('')
   const [processing, setProcessing] = useState(false)
   const [ignoredFiles, setIgnoredFiles] = useState(0)
+  const [operationDetails, setOperationDetails] = useState<{ supplier: string; invoice: string; nature: string } | null>(null)
 
   useEffect(() => {
     try { localStorage.setItem('auditoria-xml-itens', JSON.stringify(xmlItems)) } catch { /* Os itens permanecem disponíveis durante a sessão. */ }
@@ -115,6 +116,7 @@ export default function XmlReconciliation({ movements, onRequestSpreadsheet }: P
         const invoice = text(xml.documentElement, 'nNF') || invoiceFromAccessKey(xml)
         const details = elements(xml, 'det')
         const issueDate = text(xml.documentElement, 'dhEmi') || text(xml.documentElement, 'dEmi')
+        const operationNature = text(xml.documentElement, 'natOp') || 'Natureza da operação não informada'
         const issuer = elements(xml, 'emit')[0]
         const supplier = issuer ? text(issuer, 'xNome') || 'Sem fornecedor' : 'Sem fornecedor'
         if (!invoice || !details.length) { ignored += 1; continue }
@@ -126,6 +128,7 @@ export default function XmlReconciliation({ movements, onRequestSpreadsheet }: P
             invoice,
             issueDate,
             supplier,
+            operationNature,
             code: text(product, 'cProd'),
             description: text(product, 'xProd'),
             quantity: Number(text(product, 'qCom').replace(',', '.')) || 0,
@@ -192,7 +195,7 @@ export default function XmlReconciliation({ movements, onRequestSpreadsheet }: P
       <section className="reconciliation-card">
         <div className="reconciliation-toolbar"><div><span className="eyebrow">COMPARAÇÃO LADO A LADO</span><h2>Planilha de estoque × Nota fiscal</h2></div><label><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar nota ou produto…"/></label></div>
         <div className="reconciliation-table-wrap"><table className="reconciliation-table"><thead><tr><th>Nota fiscal</th><th className="stock-group" colSpan={3}>PLANILHA DE ESTOQUE</th><th className="xml-group" colSpan={3}>ARQUIVO XML</th><th>Diferença</th><th>Status</th></tr><tr><th>Documento</th><th>Data XLS</th><th>Produto encontrado</th><th>Quantidade XLS</th><th>Fornecedor</th><th>Produto da nota</th><th>Quantidade XML</th><th>Estoque − XML</th><th>Resultado</th></tr></thead><tbody>
-          {visible.map(row => { const status = !row.match ? 'missing' : Math.abs(row.difference) < 0.00001 ? 'ok' : 'different'; return <tr key={row.item.id}><td><strong>{row.item.invoice}</strong></td><td className="stock-cell"><strong>{row.stockDate || '—'}</strong></td><td>{row.match?.productDescription || 'Produto não localizado'}{row.occurrences > 1 && <small>{row.occurrences} movimentos somados</small>}</td><td className="number stock-cell">{row.match ? formatQuantity(row.stockQuantity) : '—'}</td><td className="xml-cell supplier-cell"><span title={row.item.supplier || 'Sem fornecedor'}>{shortSupplier(row.item.supplier)}</span></td><td>{row.item.description}</td><td className="number xml-cell">{formatQuantity(row.item.quantity)} {row.item.unit}</td><td className={`number difference-${status}`}>{row.match ? formatQuantity(row.difference) : '—'}</td><td><span className={`match-status ${status}`}>{status === 'ok' ? 'Confere' : status === 'different' ? 'Diferença' : 'Não localizado'}</span>{row.match && <small>{Math.round(row.score * 100)}% nome</small>}</td></tr> })}
+          {visible.map(row => { const status = !row.match ? 'missing' : Math.abs(row.difference) < 0.00001 ? 'ok' : 'different'; return <tr key={row.item.id}><td><strong>{row.item.invoice}</strong></td><td className="stock-cell"><strong>{row.stockDate || '—'}</strong></td><td>{row.match?.productDescription || 'Produto não localizado'}{row.occurrences > 1 && <small>{row.occurrences} movimentos somados</small>}</td><td className="number stock-cell">{row.match ? formatQuantity(row.stockQuantity) : '—'}</td><td className="xml-cell supplier-cell"><button className="supplier-info-button" title={'Natureza da operação: '+(row.item.operationNature || 'Não informada')} onClick={() => setOperationDetails({ supplier: row.item.supplier || 'Sem fornecedor', invoice: row.item.invoice, nature: row.item.operationNature || 'Natureza da operação não informada' })}>{shortSupplier(row.item.supplier)}</button></td><td>{row.item.description}</td><td className="number xml-cell">{formatQuantity(row.item.quantity)} {row.item.unit}</td><td className={`number difference-${status}`}>{row.match ? formatQuantity(row.difference) : '—'}</td><td><span className={`match-status ${status}`}>{status === 'ok' ? 'Confere' : status === 'different' ? 'Diferença' : 'Não localizado'}</span>{row.match && <small>{Math.round(row.score * 100)}% nome</small>}</td></tr> })}
         </tbody></table></div>
         {!visible.length && <div className="no-reconciliation">Nenhum item encontrado para esta pesquisa.</div>}
       </section>
