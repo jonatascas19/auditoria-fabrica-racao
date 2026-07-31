@@ -11,7 +11,7 @@ type XmlItem = { id: string; fileName: string; invoice: string; issueDate: strin
 
 function readSavedXmlItems(): XmlItem[] {
   try {
-    const saved = localStorage.getItem('auditoria-xml-itens')
+    const saved = localStorage.getItem('auditoria-xml-itens-v2')
     return saved ? JSON.parse(saved) : []
   } catch { return [] }
 }
@@ -56,6 +56,15 @@ function text(node: Element, tag: string) {
   return elements(node, tag)[0]?.textContent?.trim() || ''
 }
 
+function operationNatureFromXml(xml: Document, source: string) {
+  const parsed = elements(xml, 'natOp')[0]?.textContent?.trim()
+  if (parsed) return parsed
+  const raw = source.match(/<(?:[\w.-]+:)?natOp(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w.-]+:)?natOp>/i)?.[1]?.trim()
+  if (!raw) return 'Natureza da operação não informada'
+  const decoder = new DOMParser().parseFromString(`<body>${raw}</body>`, 'text/html')
+  return decoder.body.textContent?.trim() || 'Natureza da operação não informada'
+}
+
 function invoiceFromAccessKey(xml: Document) {
   const explicitKey = elements(xml, 'chNFe')[0]?.textContent?.replace(/\D/g, '') || ''
   const infoId = elements(xml, 'infNFe')[0]?.getAttribute('Id')?.replace(/\D/g, '') || ''
@@ -78,7 +87,7 @@ export default function XmlReconciliation({ movements, onRequestSpreadsheet }: P
   const [operationDetails, setOperationDetails] = useState<{ supplier: string; invoice: string; nature: string } | null>(null)
 
   useEffect(() => {
-    try { localStorage.setItem('auditoria-xml-itens', JSON.stringify(xmlItems)) } catch { /* Os itens permanecem disponíveis durante a sessão. */ }
+    try { localStorage.setItem('auditoria-xml-itens-v2', JSON.stringify(xmlItems)) } catch { /* Os itens permanecem disponíveis durante a sessão. */ }
   }, [xmlItems])
 
   const importXml = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -116,7 +125,7 @@ export default function XmlReconciliation({ movements, onRequestSpreadsheet }: P
         const invoice = text(xml.documentElement, 'nNF') || invoiceFromAccessKey(xml)
         const details = elements(xml, 'det')
         const issueDate = text(xml.documentElement, 'dhEmi') || text(xml.documentElement, 'dEmi')
-        const operationNature = text(xml.documentElement, 'natOp') || 'Natureza da operação não informada'
+        const operationNature = operationNatureFromXml(xml, document.content)
         const issuer = elements(xml, 'emit')[0]
         const supplier = issuer ? text(issuer, 'xNome') || 'Sem fornecedor' : 'Sem fornecedor'
         if (!invoice || !details.length) { ignored += 1; continue }
