@@ -1,7 +1,9 @@
-import { ChangeEvent, DragEvent, useMemo, useRef, useState } from 'react'
+import { ChangeEvent, DragEvent, useCallback, useMemo, useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
-import { AlertTriangle, Boxes, Check, ChevronLeft, ChevronRight, FileSpreadsheet, Filter, PanelLeftClose, PanelLeftOpen, Pencil, ReceiptText, Search, Upload, X } from 'lucide-react'
+import { AlertTriangle, Boxes, Check, ChevronLeft, ChevronRight, Factory, FileSpreadsheet, Filter, PanelLeftClose, PanelLeftOpen, Pencil, ReceiptText, Scale, Search, Trash2, Upload, X } from 'lucide-react'
 import XmlReconciliation from './XmlReconciliation'
+import ProductionAudit from './ProductionAudit'
+import SystemProductionReconciliation from './SystemProductionReconciliation'
 
 type Cell = string | number | boolean | Date | null | undefined
 type RawRow = Record<string, Cell>
@@ -16,6 +18,8 @@ export type Movement = {
   value: string
   direction: string
   warehouse: string
+  stockBalance: string
+  supplierCode: string
 }
 type TransactionMap = Record<string, string>
 
@@ -29,6 +33,7 @@ const DEFAULT_TRANSACTIONS: TransactionMap = {
   '90251': 'Saída produtivo',
   '90270': 'Saída NF (faturamento)',
   '90288': 'Transferência produto depósito',
+  '90285': 'Valor movimentado de milho',
   '90254': 'Saída acerto de estoque',
 }
 const PAGE_SIZE = 25
@@ -49,6 +54,12 @@ const dateKey = (date: string) => {
   return date.match(/^(\d{4})-(\d{2})-(\d{2})/)?.[0] || ''
 }
 const monthKey = (date: string) => dateKey(date).slice(0, 7)
+const formatDateBr = (date: string) => {
+  const normalized = dateKey(date)
+  if (!normalized) return date || '—'
+  const [year, month, day] = normalized.split('-')
+  return `${day}/${month}/${year.slice(-2)}`
+}
 const formatMonth = (value: string) => {
   const [year, month] = value.split('-')
   return new Date(Number(year), Number(month) - 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
@@ -58,6 +69,16 @@ function findValue(row: RawRow, aliases: string[], fallbackIndex: number): Cell 
   const keys = Object.keys(row)
   const key = keys.find(k => aliases.includes(normalize(k)))
   return key ? row[key] : row[keys[fallbackIndex]]
+}
+
+function findSupplierCode(row: RawRow): Cell {
+  const keys = Object.keys(row)
+  const normalizedKeys = keys.map(key => ({ key, normalized: normalize(key) }))
+  const exact = normalizedKeys.find(item => ['fornecedor', 'codigofornecedor', 'codfornecedor', 'codforn', 'codfornec'].includes(item.normalized))
+  const coded = normalizedKeys.find(item => item.normalized.includes('fornec') && (item.normalized.includes('cod') || item.normalized.includes('codigo')))
+  const supplier = normalizedKeys.find(item => item.normalized.includes('fornec'))
+  const key = exact?.key || coded?.key || supplier?.key || keys[18]
+  return key ? row[key] : ''
 }
 
 function readTransactions(): TransactionMap {
@@ -93,8 +114,9 @@ function App() {
   const [transactions, setTransactions] = useState<TransactionMap>(readTransactions)
   const [editingCode, setEditingCode] = useState<string | null>(null)
   const [editingName, setEditingName] = useState('')
-  const [activeTab, setActiveTab] = useState<'movements' | 'reconciliation'>('movements')
+  const [activeTab, setActiveTab] = useState<'movements' | 'reconciliation' | 'production' | 'systemProduction'>('movements')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth < 1000)
+  const requestSpreadsheet = useCallback(() => inputRef.current?.click(), [])
 
   const importFile = async (file?: File) => {
     if (!file) return
@@ -119,6 +141,8 @@ function App() {
         value: clean(findValue(row, ['valormov', 'valormovimento'], 16)),
         direction: clean(findValue(row, ['es', 'entrada saida'], 24)),
         warehouse: clean(findValue(row, ['deposito'], 6)),
+        stockBalance: clean(findValue(row, ['qtdeest', 'quantidadeestoque', 'saldoestoque'], 30)),
+        supplierCode: clean(findSupplierCode(row)),
       })).filter(r => r.productCode || r.productDescription)
       if (!parsed.length) throw new Error('Não foram encontrados produtos. Confira se a coluna C contém o código do produto.')
       setRows(parsed); setFileName(file.name); setSheetName(firstSheet); setPage(1)
@@ -139,6 +163,8 @@ function App() {
   }, [rows, search, transactionFilter, directionFilter, monthFilter, startDate, endDate])
   const unknownCodes = useMemo(() => [...new Set(filtered.map(r => r.transactionCode).filter(code => code && !transactions[code]))].sort(), [filtered, transactions])
   const products = useMemo(() => new Set(filtered.map(r => r.productCode)).size, [filtered])
+
+
   const transactionSummary = useMemo(() => {
     const grouped = new Map<string, { code: string; entries: number; exits: number; movements: number }>()
     filtered.forEach(row => {
@@ -172,22 +198,30 @@ function App() {
   }
   const reset = () => { setRows([]); setFileName(''); setSheetName(''); setSearch(''); setTransactionFilter(''); setDirectionFilter(''); setMonthFilter(''); setStartDate(''); setEndDate(''); localStorage.removeItem('auditoria-planilha') }
   const onDrop = (event: DragEvent) => { event.preventDefault(); importFile(event.dataTransfer.files[0]) }
+  const clearAllData = () => {
+    if (!window.confirm('Deseja apagar a planilha, todos os XMLs e as transações cadastradas? Esta ação não pode ser desfeita.')) return
+    Object.keys(localStorage).filter(key => key.startsWith('auditoria-')).forEach(key => localStorage.removeItem(key))
+    const request = indexedDB.deleteDatabase('auditoria-fabrica')
+    request.onsuccess = () => window.location.reload()
+    request.onerror = () => window.location.reload()
+    request.onblocked = () => window.location.reload()
+  }
 
   return <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
     <button className="sidebar-toggle" onClick={() => setSidebarCollapsed(value => !value)} title={sidebarCollapsed ? 'Abrir menu' : 'Recolher menu'} aria-label={sidebarCollapsed ? 'Abrir menu' : 'Recolher menu'}>{sidebarCollapsed ? <PanelLeftOpen size={20}/> : <PanelLeftClose size={20}/>}</button>
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Boxes size={22}/></div><div><strong>Auditoria</strong><span>Fábrica de Ração</span></div></div>
-      <nav><button className={activeTab === 'movements' ? 'nav-active' : ''} onClick={() => setActiveTab('movements')} title="Movimentações"><FileSpreadsheet size={19}/><span>Movimentações</span></button><button className={activeTab === 'reconciliation' ? 'nav-active' : ''} onClick={() => setActiveTab('reconciliation')} title="Conciliação Entrada NF"><ReceiptText size={19}/><span>Conciliação Entrada NF</span></button></nav>
+      <nav><button className={activeTab === 'movements' ? 'nav-active' : ''} onClick={() => setActiveTab('movements')} title="Movimentações"><FileSpreadsheet size={19}/><span>Movimentações</span></button><button className={activeTab === 'reconciliation' ? 'nav-active' : ''} onClick={() => setActiveTab('reconciliation')} title="Conciliação Entrada NF"><ReceiptText size={19}/><span>Conciliação Entrada NF</span></button><button className={activeTab === 'production' ? 'nav-active' : ''} onClick={() => setActiveTab('production')} title="Conferência Fábrica — Produção"><Factory size={19}/><span>Conferência Produção</span></button><button className={activeTab === 'systemProduction' ? 'nav-active' : ''} onClick={() => setActiveTab('systemProduction')} title="Produção x Sistema"><Scale size={19}/><span>Produção x Sistema</span></button></nav>
       <div className="sidebar-note"><strong>Conciliação de estoque</strong><p>Baseada no código único do produto informado na coluna C.</p></div>
     </aside>
 
     <main>
-      <header><div><span className="eyebrow">CONTROLE INTERNO</span><h1>{activeTab === 'movements' ? 'Movimentações de estoque' : 'Conciliação Entrada NF'}</h1><p>{activeTab === 'movements' ? 'Importe, pesquise e classifique os dados da fábrica.' : 'Compare as entradas do estoque com os itens das notas fiscais.'}</p></div>
-        {activeTab === 'movements' && rows.length > 0 && <button className="secondary" onClick={() => inputRef.current?.click()}><Upload size={17}/>Nova importação</button>}
+      <header><div><span className="eyebrow">CONTROLE INTERNO</span><h1>{activeTab === 'movements' ? 'Movimentações de estoque' : activeTab === 'reconciliation' ? 'Conciliação Entrada NF' : activeTab === 'production' ? 'Conferência Fábrica — Produção' : 'Conciliação Produção x Sistema'}</h1><p>{activeTab === 'movements' ? 'Importe, pesquise e classifique os dados da fábrica.' : activeTab === 'reconciliation' ? 'Compare as entradas do estoque com os itens das notas fiscais.' : activeTab === 'production' ? 'Identifique desvios no consumo de ingredientes por tipo de ração.' : 'Compare o consumo da produção com as movimentações e saldos do sistema.'}</p></div>
+        {rows.length > 0 && <div className="header-actions">{activeTab === 'movements' && <button className="secondary" onClick={() => inputRef.current?.click()}><Upload size={17}/>Nova importação</button>}<button className="danger-button" onClick={clearAllData}><Trash2 size={17}/>Limpar tudo</button></div>}
       </header>
 
       <input ref={inputRef} hidden type="file" accept=".xls,.xlsx,.xlsm,.csv" onChange={e => importFile(e.target.files?.[0])}/>
-      {activeTab === 'movements' && (!rows.length ? <section className="upload-section">
+      <section className="tab-panel" hidden={activeTab !== 'movements'}>{!rows.length ? <section className="upload-section">
         <div className={`dropzone ${dragging ? 'dragging' : ''}`} onDragOver={e => {e.preventDefault(); setDragging(true)}} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
           <div className="upload-icon"><Upload size={28}/></div>
           <h2>{loading ? 'Lendo planilha…' : 'Importe a planilha de movimentações'}</h2>
@@ -224,12 +258,15 @@ function App() {
           </section>
           <div className="detail-heading"><span>DETALHAMENTO DOS MOVIMENTOS</span></div>
           <div className="table-scroll"><table><thead><tr><th>Data</th><th>Código do produto</th><th>Descrição do produto</th><th>Transação</th><th>E/S</th><th>Quantidade</th><th>Valor</th><th>Depósito</th></tr></thead>
-            <tbody>{visible.map(row => <tr key={row.id}><td>{row.date || '—'}</td><td><strong className="product-code">{row.productCode || '—'}</strong></td><td>{row.productDescription || 'Sem descrição'}</td><td><button className={`transaction ${transactions[row.transactionCode] ? '' : 'unknown'}`} onClick={() => startEdit(row.transactionCode)}><b>{row.transactionCode || '—'}</b><span>{transactions[row.transactionCode] || 'Cadastrar descrição'}</span></button></td><td><span className={`direction ${row.direction === 'E' ? 'entry' : row.direction === 'S' ? 'exit' : ''}`}>{row.direction || '—'}</span></td><td>{row.quantity || '—'}</td><td>{row.value || '—'}</td><td>{row.warehouse || '—'}</td></tr>)}</tbody></table></div>
+            <tbody>{visible.map(row => <tr key={row.id}><td>{formatDateBr(row.date)}</td><td><strong className="product-code">{row.productCode || '—'}</strong></td><td>{row.productDescription || 'Sem descrição'}</td><td><button className={`transaction ${transactions[row.transactionCode] ? '' : 'unknown'}`} onClick={() => startEdit(row.transactionCode)}><b>{row.transactionCode || '—'}</b><span>{transactions[row.transactionCode] || 'Cadastrar descrição'}</span></button></td><td><span className={`direction ${row.direction === 'E' ? 'entry' : row.direction === 'S' ? 'exit' : ''}`}>{row.direction || '—'}</span></td><td>{row.quantity || '—'}</td><td>{row.value || '—'}</td><td>{row.warehouse || '—'}</td></tr>)}</tbody></table></div>
           {!visible.length && <div className="empty-result"><Search size={28}/><strong>Nenhum registro encontrado</strong><span>Altere os filtros para ampliar a pesquisa.</span></div>}
           <footer className="pagination"><span>Página {page} de {pages}</span><div><button disabled={page === 1} onClick={() => setPage(p => p - 1)}><ChevronLeft size={18}/></button><button disabled={page === pages} onClick={() => setPage(p => p + 1)}><ChevronRight size={18}/></button></div></footer>
         </section>
-      </>)}
-      {activeTab === 'reconciliation' && <XmlReconciliation movements={rows} onRequestSpreadsheet={() => inputRef.current?.click()}/>} 
+      </>}
+      </section>
+      <section className="tab-panel" hidden={activeTab !== 'reconciliation'}><XmlReconciliation movements={rows} onRequestSpreadsheet={requestSpreadsheet}/></section>
+      <section className="tab-panel" hidden={activeTab !== 'production'}><ProductionAudit/></section>
+      <section className="tab-panel" hidden={activeTab !== 'systemProduction'}><SystemProductionReconciliation movements={rows}/></section>
       {error && <div className="toast error"><AlertTriangle size={19}/>{error}<button onClick={() => setError('')}><X size={17}/></button></div>}
     </main>
 

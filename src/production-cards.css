@@ -1,0 +1,117 @@
+.ingredient-average-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.ingredient-average-cards article {
+  position: relative;
+  overflow: hidden;
+  padding: 17px 19px;
+  border: 1px solid #d3e0eb;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(31, 78, 116, .06);
+}
+
+.ingredient-average-cards article::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: #3d8fcb;
+}
+
+.ingredient-average-cards article.difference {
+  background: linear-gradient(135deg, #fffdf9, #fff5e8);
+}
+
+.ingredient-average-cards article.difference::before {
+  background: #c6781e;
+}
+
+.ingredient-average-cards article.difference strong {
+  color: #9a5914;
+}
+
+.ingredient-average-cards article.difference small b:first-child {
+  color: #a64b35;
+}
+
+.ingredient-average-cards article.difference small b:last-child {
+  color: #27729f;
+}
+
+.ingredient-average-cards article.sorgo::before {
+  background: #ba7b32;
+}
+
+.ingredient-average-cards article.milho::before {
+  background: #d6a91f;
+}
+
+.ingredient-average-cards span,
+.ingredient-average-cards strong,
+.ingredient-average-cards small {
+  display: block;
+}
+
+.ingredient-average-cards span {
+  color: #526b7e;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  text-transform: uppercase;
+}
+
+.ingredient-average-cards strong {
+  margin: 5px 0 2px;
+  color: #123d63;
+  font: 800 24px Manrope;
+}
+
+.ingredient-average-cards small {
+  color: #71818e;
+  font-weight: 600;
+}
+
+.analysis-rules {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-bottom: 15px;
+  padding: 16px 18px;
+  border: 1px solid #bcd8eb;
+  border-left: 4px solid #247bb8;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #f5faff, #eaf4fb);
+  color: #294b64;
+}
+
+.analysis-rules > svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #1769b0;
+}
+
+.analysis-rules strong {
+  color: #123d63;
+  font-size: 14px;
+}
+
+.analysis-rules ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.analysis-rules li {
+  margin: 4px 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+  .ingredient-average-cards { grid-template-columns: 1fr; }
+}

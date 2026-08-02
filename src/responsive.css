@@ -1,3 +1,7 @@
+.tab-panel[hidden] {
+  display: none !important;
+}
+
 body {
   min-width: 320px;
   overflow-x: hidden;
@@ -74,6 +78,32 @@ body {
 
 .sidebar-collapsed .sidebar nav button svg {
   flex: 0 0 auto;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.danger-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border: 1px solid #e2aaa5;
+  border-radius: 8px;
+  background: #fff;
+  color: #a23f37;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.danger-button:hover {
+  border-color: #a23f37;
+  background: #a23f37;
+  color: #fff;
 }
 
 .table-scroll,
@@ -197,7 +227,13 @@ body {
     font-size: 23px;
   }
 
-  header .secondary {
+  .header-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .header-actions .secondary,
+  .header-actions .danger-button {
     width: 100%;
   }
 

@@ -1,0 +1,260 @@
+.document-audit-card {
+  overflow: hidden;
+  margin-bottom: 18px;
+  border: 1px solid #d3e0eb;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(31, 78, 116, .06);
+}
+
+.document-audit-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 18px;
+}
+
+.document-audit-heading h2 {
+  margin: 3px 0;
+  color: #123d63;
+  font: 800 18px Manrope;
+}
+
+.document-audit-heading p {
+  margin: 0;
+  color: #657483;
+  font-size: 12px;
+}
+
+.adjustment-alert,
+.no-adjustment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.adjustment-alert {
+  border: 1px solid #edc985;
+  background: #fff6e6;
+  color: #875514;
+}
+
+.no-adjustment {
+  border: 1px solid #b8ddcc;
+  background: #eaf7f1;
+  color: #276b50;
+}
+
+.document-audit-table {
+  overflow-x: auto;
+}
+
+.document-audit-table table {
+  min-width: 760px;
+}
+
+.document-audit-table td:nth-child(3),
+.document-audit-table td:nth-child(4),
+.document-audit-table td:nth-child(5) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.document-audit-table .critical-adjustment-row {
+  background: #fff0ef;
+  box-shadow: inset 4px 0 #c8463d;
+}
+
+.document-audit-table .reversal-row {
+  background: #fff9e8;
+  box-shadow: inset 4px 0 #d59a21;
+}
+
+.audit-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 14px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.audit-badge.regular {
+  background: #e4f3fb;
+  color: #176295;
+}
+
+.audit-badge.critical {
+  background: #f9d9d6;
+  color: #9e332c;
+}
+
+.audit-badge.reversal {
+  background: #fff0c9;
+  color: #85570d;
+}
+
+.audit-badge.other {
+  background: #eef0f2;
+  color: #56636d;
+}
+
+.document-audit-empty {
+  padding: 30px;
+  border-top: 1px solid #e5ebef;
+  color: #657483;
+  text-align: center;
+}
+
+.reconciliation-table .reconciliation-critical-row td {
+  background: #fff0ef !important;
+  border-bottom-color: #efc1bd;
+}
+
+.reconciliation-table .reconciliation-critical-row td:first-child {
+  box-shadow: inset 4px 0 #c8463d;
+}
+
+.reconciliation-table .reconciliation-reversal-row td {
+  background: #fff9e8 !important;
+  border-bottom-color: #edd79f;
+}
+
+.reconciliation-table .reconciliation-reversal-row td:first-child {
+  box-shadow: inset 4px 0 #d59a21;
+}
+
+.document-flag {
+  display: block;
+  width: max-content;
+  margin-top: 4px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.document-flag.critical {
+  background: #f5cdc9;
+  color: #9e332c;
+}
+
+.document-flag.reversal {
+  background: #f9e4ad;
+  color: #85570d;
+}
+
+.reconciliation-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.top-pagination {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.top-pagination span {
+  min-width: 90px;
+  color: #657483;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.top-pagination button {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #cbdbe7;
+  border-radius: 7px;
+  background: #fff;
+  color: #1769b0;
+  cursor: pointer;
+}
+
+.top-pagination button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.movement-details-button {
+  display: block;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border: 1px solid #8bb8d8;
+  border-radius: 6px;
+  background: #edf7fd;
+  color: #145f9d;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.movement-details-button:hover {
+  border-color: #1769b0;
+  background: #1769b0;
+  color: #fff;
+}
+
+.movement-details-modal {
+  width: min(850px, calc(100% - 30px));
+}
+
+.movement-details-modal h2 {
+  margin: 5px 0;
+  color: #123d63;
+  font: 800 21px Manrope;
+}
+
+.movement-details-table {
+  max-height: 430px;
+  overflow: auto;
+  margin-top: 15px;
+  border: 1px solid #dbe5ec;
+  border-radius: 8px;
+}
+
+.movement-details-table table {
+  min-width: 680px;
+}
+
+.movement-details-table td small {
+  display: block;
+  margin-top: 2px;
+  color: #657483;
+  font-size: 10px;
+}
+
+.movement-details-table tr.critical td {
+  background: #fff0ef;
+  color: #8f3029;
+}
+
+.movement-details-table tr.reversal td {
+  background: #fff9e8;
+  color: #7e550f;
+}
+
+@media (max-width: 680px) {
+  .reconciliation-toolbar-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .top-pagination {
+    justify-content: flex-end;
+  }
+  .document-audit-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
